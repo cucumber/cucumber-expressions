@@ -12,95 +12,102 @@ class _Result {
 typedef _Parser =
     _Result Function(String expression, List<Token> tokens, int current);
 
-_Result _textNode(Token token) => _Result(1, [
-  Node(NodeType.text, null, token.text, token.start, token.end),
-]);
-
-_Result _parseContent(String expression, List<Token> tokens, int current) {
+_Result _parseText(String expression, List<Token> tokens, int current) {
   final token = tokens[current];
-  return switch (token.type) {
-    TokenType.beginOptional => _parseOptional(expression, tokens, current),
-    TokenType.beginParameter => _parseParameter(expression, tokens, current),
-    TokenType.alternation => throw createAlternationNotAllowedInOptional(
-      expression,
-      token,
-    ),
-    TokenType.startOfLine ||
-    TokenType.endOfLine ||
-    TokenType.whiteSpace ||
-    TokenType.text ||
-    TokenType.endOptional ||
-    TokenType.endParameter => _textNode(token),
-  };
+  switch (token.type) {
+    case TokenType.whiteSpace:
+    case TokenType.text:
+    case TokenType.endParameter:
+    case TokenType.endOptional:
+      return _Result(1, [
+        Node(NodeType.text, null, token.text, token.start, token.end),
+      ]);
+    case TokenType.alternation:
+      throw createAlternationNotAllowedInOptional(expression, token);
+    case TokenType.startOfLine:
+    case TokenType.endOfLine:
+    case TokenType.beginOptional:
+    case TokenType.beginParameter:
+      return const _Result(0, []);
+  }
 }
 
 _Result _parseName(String expression, List<Token> tokens, int current) {
   final token = tokens[current];
-  return switch (token.type) {
-    TokenType.whiteSpace || TokenType.text => _textNode(token),
-    TokenType.startOfLine ||
-    TokenType.endOfLine ||
-    TokenType.beginOptional ||
-    TokenType.endOptional ||
-    TokenType.beginParameter ||
-    TokenType.endParameter ||
-    TokenType.alternation => throw createInvalidParameterTypeNameInNode(
-      token,
-      expression,
-    ),
-  };
+  switch (token.type) {
+    case TokenType.whiteSpace:
+    case TokenType.text:
+      return _Result(1, [
+        Node(NodeType.text, null, token.text, token.start, token.end),
+      ]);
+    case TokenType.beginOptional:
+    case TokenType.endOptional:
+    case TokenType.beginParameter:
+    case TokenType.endParameter:
+    case TokenType.alternation:
+      throw createInvalidParameterTypeNameInNode(token, expression);
+    case TokenType.startOfLine:
+    case TokenType.endOfLine:
+      return const _Result(0, []);
+  }
 }
 
 final _Parser _parseParameter = _parseBetween(
   NodeType.parameter,
   TokenType.beginParameter,
   TokenType.endParameter,
-  _parseName,
+  [_parseName],
 );
 
+final List<_Parser> _optionalSubParsers = [];
 final _Parser _parseOptional = _parseBetween(
   NodeType.optional,
   TokenType.beginOptional,
   TokenType.endOptional,
-  _parseContent,
+  _optionalSubParsers,
 );
 
-_Result _parseAlternativeToken(
+_Result _parseAlternativeSeparator(
   String expression,
   List<Token> tokens,
   int current,
 ) {
-  final token = tokens[current];
-  if (token.type != TokenType.alternation) {
-    return _parseContent(expression, tokens, current);
+  if (!_lookingAt(tokens, current, TokenType.alternation)) {
+    return const _Result(0, []);
   }
+  final token = tokens[current];
   return _Result(1, [
     Node(NodeType.alternative, null, token.text, token.start, token.end),
   ]);
 }
 
-_Result _parseExpressionToken(
-  String expression,
-  List<Token> tokens,
-  int current,
-) {
-  final previous = tokens[current - 1].type;
-  if (previous != TokenType.startOfLine &&
-      previous != TokenType.whiteSpace &&
-      previous != TokenType.endParameter) {
-    return _parseContent(expression, tokens, current);
+final List<_Parser> _alternativeParsers = [
+  _parseAlternativeSeparator,
+  _parseOptional,
+  _parseParameter,
+  _parseText,
+];
+
+_Result _parseAlternation(String expression, List<Token> tokens, int current) {
+  final previous = current - 1;
+  if (!_lookingAtAny(tokens, previous, [
+    TokenType.startOfLine,
+    TokenType.whiteSpace,
+    TokenType.endParameter,
+  ])) {
+    return const _Result(0, []);
   }
 
   final result = _parseTokensUntil(
     expression,
-    _parseAlternativeToken,
+    _alternativeParsers,
     tokens,
     current,
-    [TokenType.whiteSpace, TokenType.beginParameter],
+    [TokenType.whiteSpace, TokenType.endOfLine, TokenType.beginParameter],
   );
   final subCurrent = current + result.consumed;
   if (!result.ast.any((astNode) => astNode.type == NodeType.alternative)) {
-    return _parseContent(expression, tokens, current);
+    return const _Result(0, []);
   }
 
   final start = tokens[current].start;
@@ -120,10 +127,16 @@ final _Parser _parseCucumberExpression = _parseBetween(
   NodeType.expression,
   TokenType.startOfLine,
   TokenType.endOfLine,
-  _parseExpressionToken,
+  [_parseAlternation, _parseOptional, _parseParameter, _parseText],
 );
 
 class CucumberExpressionParser {
+  CucumberExpressionParser() {
+    if (_optionalSubParsers.isEmpty) {
+      _optionalSubParsers.addAll([_parseOptional, _parseParameter, _parseText]);
+    }
+  }
+
   Node parse(String expression) {
     final tokenizer = CucumberExpressionTokenizer();
     final tokens = tokenizer.tokenize(expression);
@@ -136,20 +149,20 @@ _Parser _parseBetween(
   NodeType type,
   TokenType beginToken,
   TokenType endToken,
-  _Parser parseToken,
+  List<_Parser> parsers,
 ) {
   return (expression, tokens, current) {
+    if (!_lookingAt(tokens, current, beginToken)) {
+      return const _Result(0, []);
+    }
     var subCurrent = current + 1;
-    final result = _parseTokensUntil(
-      expression,
-      parseToken,
-      tokens,
-      subCurrent,
-      [endToken],
-    );
+    final result = _parseTokensUntil(expression, parsers, tokens, subCurrent, [
+      endToken,
+      TokenType.endOfLine,
+    ]);
     subCurrent += result.consumed;
 
-    if (tokens[subCurrent].type != endToken) {
+    if (!_lookingAt(tokens, subCurrent, endToken)) {
       throw createMissingEndToken(
         expression,
         beginToken,
@@ -165,22 +178,54 @@ _Parser _parseBetween(
   };
 }
 
+_Result _parseToken(
+  String expression,
+  List<_Parser> parsers,
+  List<Token> tokens,
+  int startAt,
+) {
+  for (final parse in parsers) {
+    final result = parse(expression, tokens, startAt);
+    if (result.consumed != 0) {
+      return result;
+    }
+  }
+  throw StateError('No eligible parsers for $tokens');
+}
+
 _Result _parseTokensUntil(
   String expression,
-  _Parser parseToken,
+  List<_Parser> parsers,
   List<Token> tokens,
   int startAt,
   List<TokenType> endTokens,
 ) {
   var current = startAt;
+  final size = tokens.length;
   final ast = <Node>[];
-  while (tokens[current].type != TokenType.endOfLine &&
-      !endTokens.contains(tokens[current].type)) {
-    final result = parseToken(expression, tokens, current);
+  while (current < size) {
+    if (_lookingAtAny(tokens, current, endTokens)) {
+      break;
+    }
+    final result = _parseToken(expression, parsers, tokens, current);
     current += result.consumed;
     ast.addAll(result.ast);
   }
   return _Result(current - startAt, ast);
+}
+
+bool _lookingAtAny(List<Token> tokens, int at, List<TokenType> tokenTypes) {
+  return tokenTypes.any((tokenType) => _lookingAt(tokens, at, tokenType));
+}
+
+bool _lookingAt(List<Token> tokens, int at, TokenType token) {
+  if (at < 0) {
+    return token == TokenType.startOfLine;
+  }
+  if (at >= tokens.length) {
+    return token == TokenType.endOfLine;
+  }
+  return tokens[at].type == token;
 }
 
 List<Node> _splitAlternatives(int start, int end, List<Node> alternation) {
