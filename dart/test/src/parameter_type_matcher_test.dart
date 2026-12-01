@@ -24,6 +24,16 @@ void main() {
       expect(ParameterTypeMatcher(type, 'a*', '').find, isFalse);
     });
 
+    test('does not expose a match after advancing past it', () {
+      final matcher = ParameterTypeMatcher(type, 'up|down', 'up the hill');
+      expect(matcher.find, isTrue);
+
+      final advanced = matcher.advanceTo(2);
+      expect(advanced.find, isFalse);
+      expect(() => advanced.start, throwsStateError);
+      expect(() => advanced.group, throwsStateError);
+    });
+
     test('sorts earlier and longer matches first', () {
       final early = ParameterTypeMatcher(type, 'up', 'up then down');
       final late = ParameterTypeMatcher(type, 'down', 'up then down');
