@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
-- [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#XXX](TODO))
+- [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#503](https://github.com/cucumber/cucumber-expressions/pull/503))
 
 ## [20.2.0] - 2026-11-11
 ### Added
