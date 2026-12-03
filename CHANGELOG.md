@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#XXX](TODO))
 
 ## [20.2.0] - 2026-11-11
 ### Added
