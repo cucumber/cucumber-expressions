@@ -20,9 +20,12 @@
 library;
 
 export 'src/argument.dart' show Argument;
-export 'src/cucumber_expression.dart' show CucumberExpression;
+export 'src/ast.dart' show Node, NodeType;
+export 'src/cucumber_expression.dart'
+    show CucumberExpression, createCucumberExpression;
 export 'src/cucumber_expression_generator.dart'
     show CucumberExpressionGenerator;
+export 'src/cucumber_expression_parser.dart' show CucumberExpressionParser;
 export 'src/errors.dart'
     show
         AmbiguousParameterTypeException,
