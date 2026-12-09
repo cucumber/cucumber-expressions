@@ -16,7 +16,8 @@ namespace cucumber::cucumber_expressions
 
     struct SourceVisitor
     {
-        std::string_view operator()(const auto& expression) const
+        template<class T>
+        std::string_view operator()(const T& expression) const
         {
             return expression.Source();
         }
@@ -24,7 +25,8 @@ namespace cucumber::cucumber_expressions
 
     struct PatternVisitor
     {
-        std::string_view operator()(const auto& expression) const
+        template<class T>
+        std::string_view operator()(const T& expression) const
         {
             return expression.Pattern();
         }
@@ -32,7 +34,8 @@ namespace cucumber::cucumber_expressions
 
     struct MatchVisitor
     {
-        std::optional<std::vector<Argument>> operator()(const auto& expression) const
+        template<class T>
+        std::optional<std::vector<Argument>> operator()(const T& expression) const
         {
             return expression.MatchToArguments(text);
         }

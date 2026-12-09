@@ -14,6 +14,7 @@ target_sources(cucumber_cucumber_expressions_lib.test PRIVATE
     TestExpression.cpp
     TestExpressionParser.cpp
     TestExpressionTokenizer.cpp
+    TestMatcher.cpp
     TestRegexStrategy.cpp
     TestRegexStrategyFactory.cpp
     TestRegularExpression.cpp
