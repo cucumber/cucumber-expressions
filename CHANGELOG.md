@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 - [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#503](https://github.com/cucumber/cucumber-expressions/pull/503))
 
+### Changed
+- [.NET] Test project and workflows now use .NET 10, as .NET 8 and .NET 9 are out of support. ([#505](https://github.com/cucumber/cucumber-expressions/pull/505))
+
 ## [20.2.0] - 2026-11-11
 ### Added
 - [CPP] initial C++ implementation. [#468](https://github.com/cucumber/cucumber-expressions/pull/468)
