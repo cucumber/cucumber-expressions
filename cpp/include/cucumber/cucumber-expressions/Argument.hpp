@@ -5,20 +5,54 @@
 #include "cucumber/cucumber-expressions/ParameterRegistry.hpp"
 #include <optional>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace cucumber::cucumber_expressions
 {
-    template<class T>
-    T TransformArg([[maybe_unused]] const T& _val, const std::string& name, const ConvertFunctionArg& match)
+    namespace detail
     {
-        return ConverterTypeMap<std::optional<T>>::Instance().At(name)(match).value();
+        template<class T>
+        struct IsOptional : std::false_type
+        {};
+
+        template<class T>
+        struct IsOptional<std::optional<T>> : std::true_type
+        {};
+
+        template<class T>
+        struct AsOptional
+        {
+            using Type = std::optional<std::remove_cv_t<T>>;
+        };
+
+        template<class T>
+        struct AsOptional<std::optional<T>>
+        {
+            using Type = std::optional<std::remove_cv_t<T>>;
+        };
+
+        template<class T, class U>
+        T TransformArgHelper(std::optional<U>&& val)
+        {
+            if constexpr (IsOptional<std::remove_cv_t<T>>::value)
+            {
+                return std::move(val);
+            }
+            else
+            {
+                return std::move(val).value();
+            }
+        }
     }
 
     template<class T>
-    std::optional<T> TransformArg([[maybe_unused]] const std::optional<T>& _opt, const std::string& name, const ConvertFunctionArg& match)
+    T TransformArg(const std::string& name, const ConvertFunctionArg& match)
     {
-        return ConverterTypeMap<std::optional<T>>::Instance().At(name)(match);
+        static_assert(!std::is_reference_v<T>, "GetValue<T> returns by value; reference types are not supported");
+        using ConverterResult = typename detail::AsOptional<T>::Type;
+        return detail::TransformArgHelper<T>(ConverterTypeMap<ConverterResult>::Instance().At(name)(match));
     }
 
     struct Argument
@@ -32,7 +66,7 @@ namespace cucumber::cucumber_expressions
         template<class T>
         T GetValue() const
         {
-            return TransformArg(T{}, Name(), group.Values());
+            return TransformArg<std::remove_cv_t<T>>(Name(), group.Values());
         }
 
         [[nodiscard]] ArgumentGroup Group() const;

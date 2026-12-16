@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 - [.NET] Test project and workflows now use .NET 10, as .NET 8 and .NET 9 are out of support. ([#505](https://github.com/cucumber/cucumber-expressions/pull/505))
 
+### Fixed
+- [CPP] Don't default construct custom parameter for overload resolution ([#503](https://github.com/cucumber/cucumber-expressions/pull/506))
+
 ## [20.2.0] - 2026-11-11
 ### Added
 - [CPP] initial C++ implementation. [#468](https://github.com/cucumber/cucumber-expressions/pull/468)
