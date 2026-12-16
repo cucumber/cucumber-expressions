@@ -9,16 +9,25 @@
 
 namespace cucumber::cucumber_expressions
 {
-    template<class T>
-    T TransformArg([[maybe_unused]] const T& _val, const std::string& name, const ConvertFunctionArg& match)
+    namespace detail
     {
-        return ConverterTypeMap<std::optional<T>>::Instance().At(name)(match).value();
+        template<class T>
+        const T& TransformArgHelper(const T& val)
+        {
+            return val;
+        }
+
+        template<class T>
+        const T& TransformArgHelper(const std::optional<T>& val)
+        {
+            return *val;
+        }
     }
 
     template<class T>
-    std::optional<T> TransformArg([[maybe_unused]] const std::optional<T>& _opt, const std::string& name, const ConvertFunctionArg& match)
+    T TransformArg(const std::string& name, const ConvertFunctionArg& match)
     {
-        return ConverterTypeMap<std::optional<T>>::Instance().At(name)(match);
+        return detail::TransformArgHelper<T>(ConverterTypeMap<std::optional<T>>::Instance().At(name)(match));
     }
 
     struct Argument
@@ -32,7 +41,7 @@ namespace cucumber::cucumber_expressions
         template<class T>
         T GetValue() const
         {
-            return TransformArg(T{}, Name(), group.Values());
+            return TransformArg<T>(Name(), group.Values());
         }
 
         [[nodiscard]] ArgumentGroup Group() const;
