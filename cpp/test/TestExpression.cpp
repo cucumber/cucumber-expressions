@@ -15,6 +15,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <yaml-cpp/node/parse.h>
 
 namespace cucumber::cucumber_expressions
@@ -220,6 +221,41 @@ namespace cucumber::cucumber_expressions
         EXPECT_THAT(matchStringAndInt, testing::IsTrue());
         EXPECT_THAT(matchStringAndInt.value().text.value(), testing::StrEq("ABC"));
         EXPECT_THAT(matchStringAndInt.value().number.value(), testing::Eq(123));
+    }
+
+    TEST_F(TestExpression, MatchCustomAsOptionalArgument)
+    {
+        struct CustomType
+        {
+            explicit CustomType(std::string value)
+                : value{ std::move(value) }
+            {}
+
+            std::string value;
+        };
+
+        parameterRegistry.AddParameter<std::optional<CustomType>>("custom", { R"([A-Z]+)" },
+            [](const ConvertFunctionArg& matches) -> std::optional<CustomType>
+            {
+                return CustomType{ matches[0].value() };
+            });
+
+        const auto match = Match<std::optional<CustomType>>(R"__({custom})__", "ABC");
+
+        ASSERT_THAT(match.has_value(), testing::IsTrue());
+        ASSERT_THAT(match->has_value(), testing::IsTrue());
+        EXPECT_THAT(match->value().value, testing::StrEq("ABC"));
+    }
+
+    TEST_F(TestExpression, ThrowsWhenCustomConverterReturnsNoValueForNonOptionalArgument)
+    {
+        parameterRegistry.AddParameter<std::optional<std::int32_t>>("missingValue", { R"(\d+)" },
+            [](const ConvertFunctionArg&) -> std::optional<std::int32_t>
+            {
+                return std::nullopt;
+            });
+
+        EXPECT_THROW(Match<std::int32_t>(R"__({missingValue})__", "123"), std::bad_optional_access);
     }
 
     TEST_F(TestExpression, ExposeSource)

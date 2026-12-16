@@ -12,6 +12,18 @@ namespace cucumber::cucumber_expressions
     namespace detail
     {
         template<class T>
+        struct AsOptional
+        {
+            using Type = std::optional<T>;
+        };
+
+        template<class T>
+        struct AsOptional<std::optional<T>>
+        {
+            using Type = std::optional<T>;
+        };
+
+        template<class T>
         const T& TransformArgHelper(const T& val)
         {
             return val;
@@ -20,14 +32,15 @@ namespace cucumber::cucumber_expressions
         template<class T>
         const T& TransformArgHelper(const std::optional<T>& val)
         {
-            return *val;
+            return val.value();
         }
     }
 
     template<class T>
     T TransformArg(const std::string& name, const ConvertFunctionArg& match)
     {
-        return detail::TransformArgHelper<T>(ConverterTypeMap<std::optional<T>>::Instance().At(name)(match));
+        using ConverterResult = typename detail::AsOptional<T>::Type;
+        return detail::TransformArgHelper<T>(ConverterTypeMap<ConverterResult>::Instance().At(name)(match));
     }
 
     struct Argument
