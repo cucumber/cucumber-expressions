@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 - [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#503](https://github.com/cucumber/cucumber-expressions/pull/503))
 
+### Fixed
+- [CPP] Don't default construct custom parameter for overload resolution ([#503](https://github.com/cucumber/cucumber-expressions/pull/506))
+
 ## [20.2.0] - 2026-11-11
 ### Added
 - [CPP] initial C++ implementation. [#468](https://github.com/cucumber/cucumber-expressions/pull/468)
