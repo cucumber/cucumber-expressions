@@ -190,6 +190,38 @@ namespace cucumber::cucumber_expressions
         EXPECT_THAT(Match<std::string>(R"__({})__", R"__(0.22)__").value(), testing::StrEq("0.22"));
     }
 
+    TEST_F(TestExpression, MatchConstWordArgument)
+    {
+        Expression expression{ "{word}", parameterRegistry };
+        const auto arguments = expression.MatchToArguments("ABC");
+
+        ASSERT_THAT(arguments.has_value(), testing::IsTrue());
+        ASSERT_THAT(*arguments, testing::SizeIs(1));
+        EXPECT_THAT(arguments->at(0).GetValue<const std::string>(), testing::StrEq("ABC"));
+    }
+
+    TEST_F(TestExpression, MatchVolatileIntArgument)
+    {
+        Expression expression{ "{int}", parameterRegistry };
+        const auto arguments = expression.MatchToArguments("123");
+
+        ASSERT_THAT(arguments.has_value(), testing::IsTrue());
+        ASSERT_THAT(*arguments, testing::SizeIs(1));
+        EXPECT_THAT(arguments->at(0).GetValue<volatile std::int32_t>(), testing::Eq(123));
+    }
+
+    TEST_F(TestExpression, MatchOptionalConstWordArgument)
+    {
+        Expression expression{ "{word}", parameterRegistry };
+        const auto arguments = expression.MatchToArguments("ABC");
+
+        ASSERT_THAT(arguments.has_value(), testing::IsTrue());
+        ASSERT_THAT(*arguments, testing::SizeIs(1));
+        const auto value = arguments->at(0).GetValue<std::optional<const std::string>>();
+        ASSERT_THAT(value.has_value(), testing::IsTrue());
+        EXPECT_THAT(*value, testing::StrEq("ABC"));
+    }
+
     TEST_F(TestExpression, MatchCustom)
     {
         struct CustomType
@@ -221,6 +253,31 @@ namespace cucumber::cucumber_expressions
         EXPECT_THAT(matchStringAndInt, testing::IsTrue());
         EXPECT_THAT(matchStringAndInt.value().text.value(), testing::StrEq("ABC"));
         EXPECT_THAT(matchStringAndInt.value().number.value(), testing::Eq(123));
+    }
+
+    TEST_F(TestExpression, MatchCustomWithoutDefaultConstructor)
+    {
+        struct CustomType
+        {
+            CustomType() = delete;
+
+            explicit CustomType(std::string value)
+                : value{ std::move(value) }
+            {}
+
+            std::string value;
+        };
+
+        parameterRegistry.AddParameter<std::optional<CustomType>>("custom", { R"([A-Z]+)" },
+            [](const ConvertFunctionArg& matches) -> std::optional<CustomType>
+            {
+                return CustomType{ matches[0].value() };
+            });
+
+        const auto match = Match<CustomType>(R"__({custom})__", "ABC");
+
+        ASSERT_THAT(match.has_value(), testing::IsTrue());
+        EXPECT_THAT(match->value, testing::StrEq("ABC"));
     }
 
     TEST_F(TestExpression, MatchCustomAsOptionalArgument)

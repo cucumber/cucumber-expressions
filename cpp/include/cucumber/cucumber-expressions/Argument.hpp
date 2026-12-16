@@ -5,6 +5,7 @@
 #include "cucumber/cucumber-expressions/ParameterRegistry.hpp"
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace cucumber::cucumber_expressions
@@ -14,13 +15,13 @@ namespace cucumber::cucumber_expressions
         template<class T>
         struct AsOptional
         {
-            using Type = std::optional<T>;
+            using Type = std::optional<std::remove_cv_t<T>>;
         };
 
         template<class T>
         struct AsOptional<std::optional<T>>
         {
-            using Type = std::optional<T>;
+            using Type = std::optional<std::remove_cv_t<T>>;
         };
 
         template<class T>
@@ -39,6 +40,7 @@ namespace cucumber::cucumber_expressions
     template<class T>
     T TransformArg(const std::string& name, const ConvertFunctionArg& match)
     {
+        static_assert(!std::is_reference_v<T>, "GetValue<T> returns by value; reference types are not supported");
         using ConverterResult = typename detail::AsOptional<T>::Type;
         return detail::TransformArgHelper<T>(ConverterTypeMap<ConverterResult>::Instance().At(name)(match));
     }
@@ -54,7 +56,7 @@ namespace cucumber::cucumber_expressions
         template<class T>
         T GetValue() const
         {
-            return TransformArg<T>(Name(), group.Values());
+            return TransformArg<std::remove_cv_t<T>>(Name(), group.Values());
         }
 
         [[nodiscard]] ArgumentGroup Group() const;
