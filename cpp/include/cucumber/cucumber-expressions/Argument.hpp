@@ -6,12 +6,21 @@
 #include <optional>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace cucumber::cucumber_expressions
 {
     namespace detail
     {
+        template<class T>
+        struct IsOptional : std::false_type
+        {};
+
+        template<class T>
+        struct IsOptional<std::optional<T>> : std::true_type
+        {};
+
         template<class T>
         struct AsOptional
         {
@@ -24,16 +33,17 @@ namespace cucumber::cucumber_expressions
             using Type = std::optional<std::remove_cv_t<T>>;
         };
 
-        template<class T>
-        const T& TransformArgHelper(const T& val)
+        template<class T, class U>
+        T TransformArgHelper(std::optional<U>&& val)
         {
-            return val;
-        }
-
-        template<class T>
-        const T& TransformArgHelper(const std::optional<T>& val)
-        {
-            return val.value();
+            if constexpr (IsOptional<std::remove_cv_t<T>>::value)
+            {
+                return std::move(val);
+            }
+            else
+            {
+                return std::move(val).value();
+            }
         }
     }
 

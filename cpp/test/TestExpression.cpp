@@ -1,4 +1,3 @@
-
 #include "YamlTestData.hpp"
 #include "cucumber/cucumber-expressions/Argument.hpp"
 #include "cucumber/cucumber-expressions/Errors.hpp"
@@ -14,6 +13,7 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <yaml-cpp/node/parse.h>
@@ -302,6 +302,45 @@ namespace cucumber::cucumber_expressions
         ASSERT_THAT(match.has_value(), testing::IsTrue());
         ASSERT_THAT(match->has_value(), testing::IsTrue());
         EXPECT_THAT(match->value().value, testing::StrEq("ABC"));
+    }
+
+    TEST_F(TestExpression, MatchCustomMovesConvertedValue)
+    {
+        struct CustomType
+        {
+            explicit CustomType(std::string value)
+                : value{ std::move(value) }
+            {}
+
+            CustomType(const CustomType& /* other */)
+            {
+                throw std::logic_error{ "CustomType must be moved, not copied" };
+            }
+
+            CustomType(CustomType&&) noexcept = default;
+            CustomType& operator=(const CustomType&) = delete;
+            CustomType& operator=(CustomType&&) noexcept = default;
+            ~CustomType() = default;
+
+            std::string value;
+        };
+
+        parameterRegistry.AddParameter<std::optional<CustomType>>("custom", { R"([A-Z]+)" },
+            [](const ConvertFunctionArg& matches) -> std::optional<CustomType>
+            {
+                return CustomType{ matches[0].value() };
+            });
+
+        std::optional<CustomType> match;
+        ASSERT_NO_THROW(match = Match<CustomType>(R"__({custom})__", "ABC"));
+        ASSERT_THAT(match.has_value(), testing::IsTrue());
+        EXPECT_THAT(match->value, testing::StrEq("ABC"));
+
+        std::optional<std::optional<CustomType>> optionalMatch;
+        ASSERT_NO_THROW(optionalMatch = Match<std::optional<CustomType>>(R"__({custom})__", "ABC"));
+        ASSERT_THAT(optionalMatch.has_value(), testing::IsTrue());
+        ASSERT_THAT(optionalMatch->has_value(), testing::IsTrue());
+        EXPECT_THAT(optionalMatch->value().value, testing::StrEq("ABC"));
     }
 
     TEST_F(TestExpression, ThrowsWhenCustomConverterReturnsNoValueForNonOptionalArgument)
