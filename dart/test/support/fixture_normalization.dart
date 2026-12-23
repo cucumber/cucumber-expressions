@@ -7,10 +7,6 @@ Object? normalizeFixtureValue(Object? value) {
   return value.toString();
 }
 
-Object? normalizeExpectedFixtureValue(Object? value) {
-  if (value == null || value is num || value is String) return value;
-  if (value is YamlList || value is List) {
-    return (value as Iterable).map(normalizeExpectedFixtureValue).toList();
-  }
-  return value.toString();
-}
+List<Object?>? expectedArgumentValues(YamlList? expectedArgs) => expectedArgs
+    ?.map((argument) => normalizeFixtureValue((argument as YamlMap)['value']))
+    .toList();
