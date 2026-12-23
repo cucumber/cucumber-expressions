@@ -16,7 +16,7 @@ module Cucumber
           matches = expression.match(expectation['text'])
           values = matches.map { |arg| arg.value(nil) }
 
-          expect(values).to eq(expectation['expected_args'].map { |arg| arg.fetch('value') })
+          expect(values).to eq(expectation['expected_args'])
         end
       end
 

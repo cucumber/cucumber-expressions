@@ -10,7 +10,7 @@ import { testDataDir } from './testDataDir.js'
 interface Expectation {
   expression: string
   text: string
-  expected_args: Array<{ value: unknown }>
+  expected_args: string
 }
 
 describe('RegularExpression', () => {
@@ -25,7 +25,7 @@ describe('RegularExpression', () => {
       const matches = expression.match(expectation.text)
       assert.deepStrictEqual(
         JSON.parse(JSON.stringify(matches ? matches.map((value) => value.getValue(null)) : null)), // Removes type information.
-        expectation.expected_args.map((argument) => argument.value)
+        expectation.expected_args
       )
     })
   }

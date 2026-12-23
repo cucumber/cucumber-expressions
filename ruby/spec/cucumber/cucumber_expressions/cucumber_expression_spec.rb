@@ -33,7 +33,7 @@ module Cucumber
                 value
               end
             end
-            expect(values).to eq(expectation['expected_args']&.map { |arg| arg.fetch('value') })
+            expect(values).to eq(expectation['expected_args'])
           end
         end
       end

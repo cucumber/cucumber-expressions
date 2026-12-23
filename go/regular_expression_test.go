@@ -12,9 +12,9 @@ import (
 )
 
 type RegularExpressionMatchingExpectation struct {
-	Expression   string             `yaml:"expression"`
-	Text         string             `yaml:"text"`
-	ExpectedArgs []expectedArgument `yaml:"expected_args"`
+	Expression   string        `yaml:"expression"`
+	Text         string        `yaml:"text"`
+	ExpectedArgs []interface{} `yaml:"expected_args"`
 }
 
 func TestRegularExpression(t *testing.T) {
@@ -40,7 +40,7 @@ func TestRegularExpression(t *testing.T) {
 				values[i] = arg.GetValue()
 			}
 
-			require.Equal(t, expectedArgumentValues(expectation.ExpectedArgs), values)
+			require.Equal(t, expectation.ExpectedArgs, values)
 		})
 	}
 

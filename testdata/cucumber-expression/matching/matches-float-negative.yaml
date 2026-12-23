@@ -2,4 +2,4 @@
 expression: "{float}"
 text: '-3.141593'
 expected_args:
-- value: -3.141593
+- -3.141593

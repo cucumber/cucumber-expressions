@@ -2,4 +2,4 @@
 expression: a/i{int}n/y
 text: a11y
 expected_args:
-- value: 11
+- 11

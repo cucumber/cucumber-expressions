@@ -22,9 +22,7 @@ void main() {
             arguments
                 ?.map((argument) => normalizeFixtureValue(argument.getValue()))
                 .toList(),
-            equals(
-              expectedArgumentValues(expectation['expected_args'] as YamlList?),
-            ),
+            equals(normalizeExpectedFixtureValue(expectation['expected_args'])),
           );
         } else if (expectation['exception'] != null) {
           expect(

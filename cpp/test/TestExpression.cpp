@@ -98,8 +98,7 @@ namespace cucumber::cucumber_expressions
         {
             const auto expression = Expression{ testdata["expression"].as<std::string>(), parameterRegistry };
 
-            const auto expectedArgs = testdata["expected_args"];
-            if (expectedArgs.IsNull())
+            if (testdata["expected_args"].IsNull())
             {
                 ASSERT_THAT(expression.MatchToArguments(testdata["text"].as<std::string>()), testing::IsFalse())
                     << FormatTestFailureMessage(param.name, testdata, expression);
@@ -111,7 +110,7 @@ namespace cucumber::cucumber_expressions
                 ASSERT_THAT(matchOpt, testing::IsTrue()) << FormatTestFailureMessage(param.name, testdata, expression);
 
                 const auto& match = *matchOpt;
-                for (std::size_t i = 0; i < expectedArgs.size(); ++i)
+                for (std::size_t i = 0; i < testdata["expected_args"].size(); ++i)
                 {
                     const auto& argument = match[i];
 
@@ -128,7 +127,7 @@ namespace cucumber::cucumber_expressions
                         continue;
                     }
 
-                    checkerIt->second(argument, expectedArgs[i]["value"], param.name, testdata, expression);
+                    checkerIt->second(argument, testdata["expected_args"][i], param.name, testdata, expression);
                 }
             }
         }

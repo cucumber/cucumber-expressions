@@ -2,4 +2,4 @@
 expression: "{}"
 text: '0.22'
 expected_args:
-- value: '0.22'
+- '0.22'

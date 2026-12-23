@@ -14,25 +14,10 @@ import (
 )
 
 type CucumberExpressionMatchingExpectation struct {
-	Expression   string             `yaml:"expression"`
-	Text         string             `yaml:"text"`
-	ExpectedArgs []expectedArgument `yaml:"expected_args"`
-	Exception    string             `yaml:"exception"`
-}
-
-type expectedArgument struct {
-	Value interface{} `yaml:"value"`
-}
-
-func expectedArgumentValues(args []expectedArgument) []interface{} {
-	if args == nil {
-		return nil
-	}
-	values := make([]interface{}, len(args))
-	for i, arg := range args {
-		values[i] = arg.Value
-	}
-	return values
+	Expression   string        `yaml:"expression"`
+	Text         string        `yaml:"text"`
+	ExpectedArgs []interface{} `yaml:"expected_args"`
+	Exception    string        `yaml:"exception"`
 }
 
 func TestCucumberExpression(t *testing.T) {
@@ -74,7 +59,7 @@ func TestCucumberExpression(t *testing.T) {
 				err = yaml.Unmarshal(contents, &expectation)
 				require.NoError(t, err)
 				if expectation.Exception == "" {
-					assertMatches(t, expectedArgumentValues(expectation.ExpectedArgs), expectation.Expression, expectation.Text)
+					assertMatches(t, expectation.ExpectedArgs, expectation.Expression, expectation.Text)
 				} else {
 					assertThrows(t, expectation.Exception, expectation.Expression, expectation.Text)
 				}

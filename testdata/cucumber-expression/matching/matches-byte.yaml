@@ -2,4 +2,4 @@
 expression: "{byte}"
 text: '127'
 expected_args:
-- value: 127
+- 127

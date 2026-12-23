@@ -12,7 +12,7 @@ import { testDataDir } from './testDataDir.js'
 type Expectation = {
   expression: string
   text: string
-  expected_args?: Array<{ value: unknown }> | null
+  expected_args?: unknown[]
   exception?: string
 }
 
@@ -33,7 +33,7 @@ describe('CucumberExpression', () => {
               }
             )
           ), // Removes type information.
-          expectation.expected_args?.map((argument) => argument.value) ?? null
+          expectation.expected_args
         )
       } else if (expectation.exception !== undefined) {
         assert.throws(() => {

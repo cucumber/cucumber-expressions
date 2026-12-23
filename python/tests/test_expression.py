@@ -48,13 +48,7 @@ class TestCucumberExpression:
             assert excinfo.value.args[0] == expectation["exception"]
         else:
             values = match(expectation["expression"], expectation["text"])
-            expected_args = expectation["expected_args"]
-            expected_values = (
-                None
-                if expected_args is None
-                else [arg["value"] for arg in expected_args]
-            )
-            assert values == expected_values
+            assert values == expectation["expected_args"]
 
     def test_documents_match_arguments(self):
         values = match("I have {int} cuke(s)", "I have 7 cukes")

@@ -2,4 +2,4 @@
 expression: "{int}st/nd/rd/th"
 text: 3rd
 expected_args:
-- value: 3
+- 3

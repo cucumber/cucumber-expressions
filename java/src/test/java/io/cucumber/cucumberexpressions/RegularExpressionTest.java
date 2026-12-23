@@ -268,13 +268,10 @@ final class RegularExpressionTest {
                 Path path = (Path) source;
                 InputStream inputStream = newInputStream(path);
                 Map<String, ?> expectation = yaml.loadAs(inputStream, Map.class);
-                List<?> expectedArgs = (List<?>) requireNonNull(expectation.get("expected_args"));
                 return new Expectation(
                         (String) requireNonNull(expectation.get("expression")),
                         (String) requireNonNull(expectation.get("text")),
-                        expectedArgs.stream()
-                                .map(argument -> ((Map<?, ?>) argument).get("value"))
-                                .toList());
+                        (List<?>) requireNonNull(expectation.get("expected_args")));
             } catch (IOException e) {
                 throw new ArgumentConversionException("Could not load " + source, e);
             }

@@ -2,4 +2,4 @@
 expression: "{int} rat(s)/mouse/mice"
 text: 3 rats
 expected_args:
-- value: 3
+- 3
