@@ -43,7 +43,7 @@ public class CucumberExpressionTest : CucumberExpressionTestBase
 
             var values = match?.Select(Canonical).ToList();
 
-            Assert.Equal(expectation.expected_args?.Select(Canonical).ToList(), values);
+            Assert.Equal(expectation.expected_args?.Select(arg => Canonical(arg.value)).ToList(), values);
         }
         else
         {
@@ -77,8 +77,13 @@ public class CucumberExpressionTest : CucumberExpressionTestBase
         public string expression;
         public string text;
         // ReSharper disable once InconsistentNaming
-        public List<string> expected_args;
+        public List<ExpectedArgument> expected_args;
         public string exception;
+    }
+
+    public class ExpectedArgument
+    {
+        public string value;
     }
 
     // Misc tests
