@@ -213,10 +213,13 @@ class CucumberExpressionTest {
                 Path path = (Path) source;
                 InputStream inputStream = newInputStream(path);
                 Map<String, ?> document = yaml.loadAs(inputStream, Map.class);
+                List<?> expectedArgs = (List<?>) document.get("expected_args");
                 return new Expectation(
                         (String) requireNonNull(document.get("expression")),
                         (String) document.get("text"),
-                        (List<?>) document.get("expected_args"),
+                        expectedArgs == null ? null : expectedArgs.stream()
+                                .map(argument -> ((Map<?, ?>) argument).get("value"))
+                                .toList(),
                         (String) document.get("exception")
                 );
             } catch (IOException e) {

@@ -58,14 +58,15 @@ namespace cucumber::cucumber_expressions
         for (std::size_t i = 0; i < expectedArgs.size(); ++i)
         {
             const auto actual = matches->at(i).GetValue<std::optional<std::string>>();
+            const auto expectedValue = expectedArgs[i]["value"];
 
-            if (expectedArgs[i].IsNull())
+            if (expectedValue.IsNull())
             {
                 EXPECT_THAT(actual, testing::IsFalse());
             }
             else
             {
-                EXPECT_THAT(actual, testing::Eq(expectedArgs[i].as<std::string>()));
+                EXPECT_THAT(actual, testing::Eq(expectedValue.as<std::string>()));
             }
         }
     }
