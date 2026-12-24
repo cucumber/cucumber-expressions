@@ -11,6 +11,7 @@ target_link_libraries(cucumber_cucumber_expressions_lib.test PUBLIC
 )
 
 target_sources(cucumber_cucumber_expressions_lib.test PRIVATE
+    TestConverterRegistry.cpp
     TestExpression.cpp
     TestExpressionParser.cpp
     TestExpressionTokenizer.cpp

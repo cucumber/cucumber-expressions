@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 ### Added
 - [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#503](https://github.com/cucumber/cucumber-expressions/pull/503))
+- [CPP] add convert-to type-id to items stored in ConverterMap ([#509](https://github.com/cucumber/cucumber-expressions/pull/509))
 
 ### Changed
 - [.NET] Test project and workflows now use .NET 10, as .NET 8 and .NET 9 are out of support. ([#505](https://github.com/cucumber/cucumber-expressions/pull/505))
