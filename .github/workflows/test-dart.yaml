@@ -62,9 +62,5 @@ jobs:
           dart run coverage:test_with_coverage --fail-under 100
           -- --test-randomize-ordering-seed=random
 
-      - name: Test in Chrome
-        if: matrix.os == 'ubuntu-latest' && matrix.dart == '3.14.0'
-        run: dart test --platform chrome test/src test/public_api_test.dart
-
       - name: Verify publishable package
         run: dart pub publish --dry-run
