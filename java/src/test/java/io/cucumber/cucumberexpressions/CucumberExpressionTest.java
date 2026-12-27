@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import static io.cucumber.cucumberexpressions.CustomMatchers.equalOrCloseTo;
 import static java.nio.file.Files.newDirectoryStream;
 import static java.nio.file.Files.newInputStream;
 import static java.util.Arrays.asList;
@@ -71,7 +72,7 @@ class CucumberExpressionTest {
             if (expectation.expectedArgs == null) {
                 assertThat(values, nullValue());
             } else {
-                assertThat(values, CustomMatchers.equalOrCloseTo(expectation.expectedArgs));
+                assertThat(values, equalOrCloseTo(expectation.expectedArgs.stream().map(ExpectedArgument::value).toList()));
             }
         } else {
             Executable executable = () -> {
@@ -195,8 +196,10 @@ class CucumberExpressionTest {
     }
 
 
-    public record Expectation(String expression, @Nullable String text, @Nullable List<?> expectedArgs,
-                              @Nullable String exception) {
+    public record Expectation(String expression, @Nullable String text, @Nullable List<ExpectedArgument> expectedArgs, @Nullable String exception) {
+    }
+
+    public record ExpectedArgument(Object value){
     }
 
     @NullMarked
@@ -216,12 +219,23 @@ class CucumberExpressionTest {
                 return new Expectation(
                         (String) requireNonNull(document.get("expression")),
                         (String) document.get("text"),
-                        (List<?>) document.get("expected_args"),
+                        convertExpectedArguments((List<Map<String, ?>>) document.get("expected_args")),
                         (String) document.get("exception")
                 );
             } catch (IOException e) {
                 throw new ArgumentConversionException("Could not load " + source, e);
             }
         }
+
+        private static @Nullable List<ExpectedArgument> convertExpectedArguments(@Nullable List<Map<String, ?>> arguments) {
+            if (arguments == null) {
+                return null;
+            }
+            return arguments.stream()
+                    .map(entry -> requireNonNull(entry.get("value")))
+                    .map(ExpectedArgument::new)
+                    .toList();
+        }
+
     }
 }

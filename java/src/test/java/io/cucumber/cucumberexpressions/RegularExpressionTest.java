@@ -57,7 +57,7 @@ final class RegularExpressionTest {
                 .map(Argument::getValue)
                 .collect(Collectors.toList());
 
-        assertThat(values).isEqualTo(expectation.expectedArgs);
+        assertThat(values).isEqualTo(expectation.expectedArgs.stream().map(ExpectedArgument::value).toList());
     }
 
     @Test
@@ -252,7 +252,10 @@ final class RegularExpressionTest {
                 .toList();
     }
 
-    record Expectation(String expression, String text, List<?> expectedArgs) {
+    record Expectation(String expression, String text, List<ExpectedArgument> expectedArgs) {
+    }
+
+    public record ExpectedArgument(@Nullable Object value){
     }
 
     @NullMarked
@@ -271,10 +274,17 @@ final class RegularExpressionTest {
                 return new Expectation(
                         (String) requireNonNull(expectation.get("expression")),
                         (String) requireNonNull(expectation.get("text")),
-                        (List<?>) requireNonNull(expectation.get("expected_args")));
+                        convertExpectedArguments(requireNonNull((List<Map<String, ?>>) expectation.get("expected_args"))));
             } catch (IOException e) {
                 throw new ArgumentConversionException("Could not load " + source, e);
             }
+        }
+
+        private static List<ExpectedArgument> convertExpectedArguments(List<Map<String, ?>> arguments) {
+            return arguments.stream()
+                    .map(entry -> entry.get("value"))
+                    .map(ExpectedArgument::new)
+                    .toList();
         }
     }
 

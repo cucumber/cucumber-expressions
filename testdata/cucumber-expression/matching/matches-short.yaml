@@ -2,4 +2,4 @@
 expression: "{short}"
 text: '32767'
 expected_args:
-- 32767
+- value: 32767

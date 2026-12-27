@@ -24,7 +24,7 @@ class TestRegularExpression:
         expression = RegularExpression(expectation["expression"], parameter_registry)
         matches = expression.match(expectation["text"])
         values = [m.value for m in matches]
-        assert values == expectation["expected_args"]
+        assert values == [arg["value"] for arg in expectation["expected_args"]]
 
     def test_does_not_transform_by_default(self):
         assert self._match(r"(\d\d)", "22") == ["22"]

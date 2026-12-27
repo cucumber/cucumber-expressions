@@ -19,7 +19,9 @@ void main() {
           arguments
               ?.map((argument) => normalizeFixtureValue(argument.getValue()))
               .toList(),
-          equals(normalizeExpectedFixtureValue(expectation['expected_args'])),
+          equals(
+            expectedArgumentValues(expectation['expected_args'] as YamlList?),
+          ),
         );
       });
     }
