@@ -84,6 +84,8 @@ public class CucumberExpressionTest : CucumberExpressionTestBase
     public class ExpectedArgument
     {
         public string value;
+        public int? start;
+        public int? end;
     }
 
     // Misc tests

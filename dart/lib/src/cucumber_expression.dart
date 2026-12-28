@@ -3,6 +3,8 @@ import 'package:cucumber_expressions/src/ast.dart';
 import 'package:cucumber_expressions/src/cucumber_expression_parser.dart';
 import 'package:cucumber_expressions/src/errors.dart';
 import 'package:cucumber_expressions/src/expression.dart';
+import 'package:cucumber_expressions/src/group.dart';
+import 'package:cucumber_expressions/src/group_builder.dart';
 import 'package:cucumber_expressions/src/parameter_type.dart';
 import 'package:cucumber_expressions/src/parameter_type_lookup.dart';
 import 'package:cucumber_expressions/src/parameter_type_registry.dart';
@@ -17,14 +19,14 @@ final class CucumberExpression implements Expression {
   CucumberExpression._(this._expression, this._parameterTypeRegistry) {
     final parser = CucumberExpressionParser();
     final ast = parser.parse(_expression);
-    final pattern = _rewriteToRegex(ast);
-    _treeRegexp = TreeRegexp.fromString(pattern);
+    _matcher = RegExp(_rewriteToRegex(ast));
   }
 
   final String _expression;
   final ParameterTypeRegistry _parameterTypeRegistry;
   final List<ParameterType<Object?>> _parameterTypes = [];
   late final TreeRegexp _treeRegexp;
+  late final RegExp _matcher;
 
   String _rewriteToRegex(Node node) {
     switch (node.type) {
@@ -107,8 +109,57 @@ final class CucumberExpression implements Expression {
   }
 
   String _rewriteExpression(Node node) {
-    final regex = (node.nodes ?? []).map(_rewriteToRegex).join();
-    return '^$regex\$';
+    // Dart omits group offsets, so capture the text before each parameter.
+    final pattern = StringBuffer('^');
+    final matcher = StringBuffer('^');
+    final prefix = StringBuffer();
+    for (final child in node.nodes!) {
+      final part = _rewriteToRegex(child);
+      pattern.write(part);
+      if (child.type == NodeType.parameter) {
+        matcher.write('($prefix)$part');
+        prefix.clear();
+      } else {
+        prefix.write(part);
+      }
+    }
+    _treeRegexp = TreeRegexp.fromString('$pattern\$');
+    final instrumented = '$matcher$prefix\$';
+    if (!RegExp(r'\\[1-9]').hasMatch(instrumented)) return instrumented;
+    return _adjustBackreferences(instrumented);
+  }
+
+  // Each prefix capture shifts the numbering of subsequent groups.
+  String _adjustBackreferences(String pattern) {
+    final indices = <int>[0];
+    void visit(GroupBuilder group, int shift) {
+      indices.add(indices.length + shift);
+      for (final child in group.children) {
+        visit(child, shift);
+      }
+    }
+
+    final parameters = _treeRegexp.groupBuilder.children;
+    for (var i = 0; i < parameters.length; i++) {
+      visit(parameters[i], i + 1);
+    }
+
+    // Skip character classes and escaped backslashes.
+    final tokens = RegExp(r'\[(?:\\.|[^\]\\])*\]|\\([1-9]\d*)|\\.');
+    return pattern.replaceAllMapped(tokens, (match) {
+      final digits = match[1];
+      if (digits == null) return match[0]!;
+      final index = int.tryParse(digits);
+      if (index != null && index < indices.length) return '\\${indices[index]}';
+
+      // Keep numeric escapes from becoming references to new captures.
+      final octal = RegExp(
+        '^[1-3][0-7]{0,2}|^[4-7][0-7]?',
+      ).stringMatch(digits);
+      if (octal == null) return digits;
+      final hex = int.parse(octal, radix: 8).toRadixString(16).padLeft(2, '0');
+      return '\\x$hex${digits.substring(octal.length)}';
+    });
   }
 
   void _assertNotEmpty(
@@ -149,11 +200,23 @@ final class CucumberExpression implements Expression {
 
   @override
   List<Argument<Object?>>? match(String text) {
-    final group = _treeRegexp.match(text);
-    if (group == null) {
+    final match = _matcher.firstMatch(text);
+    if (match == null) {
       return null;
     }
-    return buildArguments(group, _parameterTypes);
+    final parameters = <Group>[];
+    var index = 1;
+    var offset = match.start;
+    for (final builder in _treeRegexp.groupBuilder.children) {
+      offset += match.group(index++)!.length;
+      final parameter = builder.build(match, () => index++, start: offset);
+      parameters.add(parameter);
+      offset = parameter.end!;
+    }
+    return buildArguments(
+      buildGroup(match[0], match.start, match.end, parameters),
+      _parameterTypes,
+    );
   }
 
   @override

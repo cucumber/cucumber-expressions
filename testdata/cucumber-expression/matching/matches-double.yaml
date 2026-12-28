@@ -3,3 +3,5 @@ expression: "{double}"
 text: '3.141592653589793'
 expected_args:
 - value: 3.141592653589793
+  start: 0
+  end: 17

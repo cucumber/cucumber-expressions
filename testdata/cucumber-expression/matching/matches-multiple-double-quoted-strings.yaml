@@ -3,4 +3,8 @@ expression: three {string} and {string} mice
 text: three "blind" and "crippled" mice
 expected_args:
 - value: blind
+  start: 6
+  end: 13
 - value: crippled
+  start: 18
+  end: 28
