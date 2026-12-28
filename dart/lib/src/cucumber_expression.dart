@@ -109,7 +109,7 @@ final class CucumberExpression implements Expression {
   }
 
   String _rewriteExpression(Node node) {
-    // Dart omits group offsets, so capture the text before each parameter.
+    // Capture prefixes to recover offsets that Dart's RegExpMatch omits.
     final pattern = StringBuffer('^');
     final matcher = StringBuffer('^');
     final prefix = StringBuffer();
@@ -129,7 +129,6 @@ final class CucumberExpression implements Expression {
     return _adjustBackreferences(instrumented);
   }
 
-  // Each prefix capture shifts the numbering of subsequent groups.
   String _adjustBackreferences(String pattern) {
     final indices = <int>[0];
     void visit(GroupBuilder group, int shift) {
@@ -144,7 +143,6 @@ final class CucumberExpression implements Expression {
       visit(parameters[i], i + 1);
     }
 
-    // Skip character classes and escaped backslashes.
     final tokens = RegExp(r'\[(?:\\.|[^\]\\])*\]|\\([1-9]\d*)|\\.');
     return pattern.replaceAllMapped(tokens, (match) {
       final digits = match[1];
@@ -152,7 +150,7 @@ final class CucumberExpression implements Expression {
       final index = int.tryParse(digits);
       if (index != null && index < indices.length) return '\\${indices[index]}';
 
-      // Keep numeric escapes from becoming references to new captures.
+      // Extra captures can turn numeric escapes into backreferences.
       final octal = RegExp(
         '^[1-3][0-7]{0,2}|^[4-7][0-7]?',
       ).stringMatch(digits);
