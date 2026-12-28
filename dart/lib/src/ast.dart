@@ -54,6 +54,7 @@ abstract class Located {
   int get end;
 }
 
+/// The kind of syntax represented by a [Node].
 enum NodeType {
   text('TEXT_NODE'),
 
@@ -69,30 +70,40 @@ enum NodeType {
 
   const NodeType(this.value);
 
+  /// The string identifier for this node type.
   final String value;
 }
 
+/// A node in a Cucumber Expression syntax tree.
 class Node implements Located {
+  /// Creates a node with child nodes, token text, or both.
   Node(this.type, this._nodes, this._token, this.start, this.end) {
     if (_nodes == null && _token == null) {
       throw ArgumentError('Either nodes or token must be defined');
     }
   }
 
+  /// The kind of syntax this node represents.
   final NodeType type;
   final List<Node>? _nodes;
   final String? _token;
 
+  /// The start offset in the expression, in Unicode code points.
   @override
   final int start;
 
+  /// The end offset (exclusive) in the expression, in Unicode code points.
   @override
   final int end;
 
+  /// The child nodes, or `null` if none were provided.
   List<Node>? get nodes => _nodes;
 
+  /// The token text, or `null` if none was provided.
   String? get token => _token;
 
+  /// Joins the children's text, or returns [token] or an empty string if there
+  /// are no children.
   String text() {
     final localNodes = _nodes;
     if (localNodes != null && localNodes.isNotEmpty) {

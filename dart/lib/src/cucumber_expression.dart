@@ -163,6 +163,8 @@ final class CucumberExpression implements Expression {
   String get source => _expression;
 }
 
+/// Creates a [CucumberExpression] using [parameterTypeRegistry] to resolve
+/// parameter types in [expression].
 CucumberExpression createCucumberExpression(
   String expression,
   ParameterTypeRegistry parameterTypeRegistry,
