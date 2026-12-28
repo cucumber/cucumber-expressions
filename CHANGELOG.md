@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Changed
-- [dart] require Dart 3.9
+- [dart] require Dart 3.9 ([#516](https://github.com/cucumber/cucumber-expressions/pull/516))
 
 ## [20.3.0] - 2026-12-28
 ### Added
