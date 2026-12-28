@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+
+## [20.3.0] - 2026-12-28
 ### Added
 - [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#503](https://github.com/cucumber/cucumber-expressions/pull/503))
 
@@ -828,7 +830,8 @@ by [brasmusson](https://github.com/brasmusson))
 ### Added
 - First stable release!
 
-[Unreleased]: https://github.com/cucumber/cucumber-expressions/compare/v20.2.0...HEAD
+[Unreleased]: https://github.com/cucumber/cucumber-expressions/compare/v20.3.0...HEAD
+[20.3.0]: https://github.com/cucumber/cucumber-expressions/compare/v20.2.0...v20.3.0
 [20.2.0]: https://github.com/cucumber/cucumber-expressions/compare/v20.1.0...v20.2.0
 [20.1.0]: https://github.com/cucumber/cucumber-expressions/compare/v20.0.0...v20.1.0
 [20.0.0]: https://github.com/cucumber/cucumber-expressions/compare/v19.0.1...v20.0.0
