@@ -4,20 +4,11 @@ import 'package:cucumber_expressions/src/parameter_type_lookup.dart';
 import 'package:cucumber_expressions/src/parameter_type_registry.dart';
 import 'package:test/test.dart';
 
-class Name {
-  Name(this.name);
-  final String name;
-}
+class Name {}
 
-class Person {
-  Person(this.name);
-  final String name;
-}
+class Person {}
 
-class Place {
-  Place(this.name);
-  final String name;
-}
+class Place {}
 
 final RegExp capitalisedWord = RegExp(r'[A-Z]+\w+');
 
@@ -38,7 +29,7 @@ void main() {
               'name',
               capitalisedWord,
               'Name',
-              (s) => Name(s.first!),
+              (_) => Name(),
               useForSnippets: true,
               preferForRegexpMatch: true,
             ),
@@ -48,7 +39,7 @@ void main() {
               'person',
               capitalisedWord,
               'Person',
-              (s) => Person(s.first!),
+              (_) => Person(),
               useForSnippets: true,
               preferForRegexpMatch: false,
             ),
@@ -59,7 +50,7 @@ void main() {
               'place',
               capitalisedWord,
               'Place',
-              (s) => Place(s.first!),
+              (_) => Place(),
               useForSnippets: true,
               preferForRegexpMatch: true,
             ),
@@ -84,7 +75,7 @@ void main() {
         'name',
         RegExp(r'[A-Z]+\w+'),
         'Name',
-        (s) => Name(s.first!),
+        (_) => Name(),
         useForSnippets: true,
         preferForRegexpMatch: false,
       );
@@ -92,7 +83,7 @@ void main() {
         'person',
         RegExp(r'[A-Z]+\w+'),
         'Person',
-        (s) => Person(s.first!),
+        (_) => Person(),
         useForSnippets: true,
         preferForRegexpMatch: true,
       );
@@ -100,7 +91,7 @@ void main() {
         'place',
         RegExp(r'[A-Z]+\w+'),
         'Place',
-        (s) => Place(s.first!),
+        (_) => Place(),
         useForSnippets: true,
         preferForRegexpMatch: false,
       );
@@ -127,7 +118,7 @@ void main() {
           'name',
           'name',
           'Name',
-          (values) => Name(values.first!),
+          (_) => Name(),
         ),
       );
       expect(
@@ -136,7 +127,7 @@ void main() {
             'name',
             'person',
             'Person',
-            (values) => Person(values.first!),
+            (_) => Person(),
           ),
         ),
         throwsA(isA<CucumberExpressionException>()),
@@ -148,7 +139,7 @@ void main() {
             'person',
             'identity',
             'Person',
-            (values) => Person(values.first!),
+            (_) => Person(),
           ),
         )
         ..defineParameterType(
@@ -156,7 +147,7 @@ void main() {
             'place',
             'identity',
             'Place',
-            (values) => Place(values.first!),
+            (_) => Place(),
           ),
         );
       expect(
