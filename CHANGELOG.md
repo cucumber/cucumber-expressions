@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
-- [Dart] Expose the start and end offsets of matched Cucumber Expression parameters through `Argument.group`
+- [Dart] Expose the start and end offsets of matched Cucumber Expression parameters through `Argument.group` ([#518](https://github.com/cucumber/cucumber-expressions/pull/518))
+- [dart] add missing public API dart docs ([#517](https://github.com/cucumber/cucumber-expressions/pull/517))
+
+### Changed
+- [dart] require Dart 3.9 ([#516](https://github.com/cucumber/cucumber-expressions/pull/516))
+
+## [20.3.0] - 2026-12-28
+### Added
 - [Dart] Export CucumberExpressionParser, Node, NodeType, and createCucumberExpression from the public API ([#503](https://github.com/cucumber/cucumber-expressions/pull/503))
 
 ### Changed
@@ -829,7 +836,8 @@ by [brasmusson](https://github.com/brasmusson))
 ### Added
 - First stable release!
 
-[Unreleased]: https://github.com/cucumber/cucumber-expressions/compare/v20.2.0...HEAD
+[Unreleased]: https://github.com/cucumber/cucumber-expressions/compare/v20.3.0...HEAD
+[20.3.0]: https://github.com/cucumber/cucumber-expressions/compare/v20.2.0...v20.3.0
 [20.2.0]: https://github.com/cucumber/cucumber-expressions/compare/v20.1.0...v20.2.0
 [20.1.0]: https://github.com/cucumber/cucumber-expressions/compare/v20.0.0...v20.1.0
 [20.0.0]: https://github.com/cucumber/cucumber-expressions/compare/v19.0.1...v20.0.0
