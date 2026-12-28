@@ -154,7 +154,7 @@ final class CucumberExpression implements Expression {
       final octal = RegExp(
         '^[1-3][0-7]{0,2}|^[4-7][0-7]?',
       ).stringMatch(digits);
-      if (octal == null) return digits;
+      if (octal == null) return '\\x3$digits';
       final hex = int.parse(octal, radix: 8).toRadixString(16).padLeft(2, '0');
       return '\\x$hex${digits.substring(octal.length)}';
     });
