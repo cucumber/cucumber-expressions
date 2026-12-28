@@ -30,9 +30,11 @@ from cucumber_expressions.expression import CucumberExpression
 from cucumber_expressions.parameter_type import ParameterType
 from cucumber_expressions.parameter_type_registry import ParameterTypeRegistry
 
+
 class Color:
     def __init__(self, name: str):
         self.name = name
+
 
 registry = ParameterTypeRegistry()
 registry.define_parameter_type(
