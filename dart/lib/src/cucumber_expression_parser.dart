@@ -123,7 +123,12 @@ final _Parser _parseCucumberExpression = _parseBetween(
   _parseExpressionToken,
 );
 
+/// Parses Cucumber Expression strings into syntax trees.
 class CucumberExpressionParser {
+  /// Creates a Cucumber Expression parser.
+  CucumberExpressionParser();
+
+  /// Parses [expression] and returns the root [Node].
   Node parse(String expression) {
     final tokenizer = CucumberExpressionTokenizer();
     final tokens = tokenizer.tokenize(expression);

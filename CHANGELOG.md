@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- [dart] add missing public API dart docs ([#517](https://github.com/cucumber/cucumber-expressions/pull/517))
+
 ### Changed
 - [dart] require Dart 3.9 ([#516](https://github.com/cucumber/cucumber-expressions/pull/516))
 
