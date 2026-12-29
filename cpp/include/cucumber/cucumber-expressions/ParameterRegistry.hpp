@@ -2,12 +2,9 @@
 #define CUCUMBER_EXPRESSION_PARAMETERREGISTRY_HPP
 
 #include "cucumber/cucumber-expressions/SourceLocation.hpp"
-#include <algorithm>
 #include <any>
-#include <cctype>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <functional>
 #include <map>
 #include <optional>
@@ -16,6 +13,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <typeindex>
 #include <typeinfo>
 #include <utility>
 #include <vector>
@@ -53,77 +52,25 @@ namespace cucumber::cucumber_expressions
     };
 
     template<class To>
-    inline To StringTo(const std::string& str)
-    {
-        if (str.empty())
-        {
-            return {};
-        }
-
-        std::istringstream stream{ str };
-
-        To convertTo{};
-        stream >> convertTo;
-
-        if (stream.fail())
-        {
-            throw ConversionError{ "Cannot convert parameter " + str + " in to " + typeid(To).name() };
-        }
-
-        return convertTo;
-    }
+    To StringTo(const std::string& str);
 
     template<>
-    inline std::string StringTo<std::string>(const std::string& str)
-    {
-        return str;
-    }
+    std::string StringTo<std::string>(const std::string& str);
 
     template<>
-    inline int32_t StringTo<std::int32_t>(const std::string& str)
-    {
-        return std::stoi(str);
-    }
+    std::int32_t StringTo<std::int32_t>(const std::string& str);
 
     template<>
-    inline int64_t StringTo<std::int64_t>(const std::string& str)
-    {
-        return std::stoll(str);
-    }
+    std::int64_t StringTo<std::int64_t>(const std::string& str);
 
     template<>
-    inline float StringTo<float>(const std::string& str)
-    {
-        return std::stof(str);
-    }
+    float StringTo<float>(const std::string& str);
 
     template<>
-    inline double StringTo<double>(const std::string& str)
-    {
-        return std::stod(str);
-    }
-
-    namespace details
-    {
-        inline bool ichar_equals(char lhs, char rhs)
-        {
-            return std::tolower(static_cast<unsigned char>(lhs)) == std::tolower(static_cast<unsigned char>(rhs));
-        }
-
-        inline bool iequals(std::string_view lhs, std::string_view rhs)
-        {
-            return std::equal(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(), ichar_equals);
-        }
-    }
+    double StringTo<double>(const std::string& str);
 
     template<>
-    inline bool StringTo<bool>(const std::string& str)
-    {
-        using details::iequals;
-
-        return iequals(str, "true") || iequals(str, "1") || iequals(str, "yes") || iequals(str, "on") || iequals(str, "enabled") ||
-               iequals(str, "active");
-    }
+    bool StringTo<bool>(const std::string& str);
 
     struct ParameterType
     {
@@ -146,50 +93,62 @@ namespace cucumber::cucumber_expressions
     // site, while the underlying storage can be shared.
     using AnyConverterFunction = std::function<std::any(const ConvertFunctionArg&)>;
 
-    using ConverterMap = std::map<std::string, AnyConverterFunction, std::less<>>;
+    namespace detail
+    {
+        template<class T>
+        struct ConverterValueType
+        {
+            using Type = T;
+        };
+
+        template<class T>
+        struct ConverterValueType<std::optional<T>>
+        {
+            using Type = T;
+        };
+    }
+
+    struct ConverterEntry
+    {
+        AnyConverterFunction function;
+        // Converted value type with std::optional and cv stripped (e.g. Flight); used to validate step argument types.
+        std::type_index valueType{ typeid(void) };
+        // Exact type stored in the std::any returned by function (e.g. std::optional<Flight>); At<T>() requires an exact match.
+        std::type_index resultType{ typeid(void) };
+    };
+
+    using ConverterMap = std::map<std::string, ConverterEntry, std::less<>>;
+
+    struct ConverterTypeMismatch : std::runtime_error
+    {
+        ConverterTypeMismatch(const std::string& name, std::type_index registered, std::type_index requested);
+
+        std::type_index registered;
+        std::type_index requested;
+    };
 
     struct ConverterRegistry
     {
-        static ConverterMap& Instance()
-        {
-            return *ActivePtr();
-        }
+        static ConverterMap& Instance();
 
-        static ConverterMap& LocalInstance()
-        {
-            static ConverterMap map;
-            return map;
-        }
+        static ConverterMap& LocalInstance();
 
         // Redirect this DLL's active converter map to an externally owned map
         // (typically the host's). Passing nullptr restores the local map.
-        static void SetInstance(ConverterMap* external)
-        {
-            ActivePtr() = external != nullptr ? external : &LocalInstance();
-        }
+        static void SetInstance(ConverterMap* external);
 
-        static void TakeSnapshot()
-        {
-            Snapshot() = Instance();
-        }
+        static void TakeSnapshot();
 
-        static void RestoreSnapshot()
-        {
-            Instance() = Snapshot();
-        }
+        static void RestoreSnapshot();
+
+        // The optional-unwrapped value type produced by the converter for
+        // `name`, or std::nullopt when no converter is registered.
+        static std::optional<std::type_index> ValueType(std::string_view name);
 
     private:
-        static ConverterMap*& ActivePtr()
-        {
-            static ConverterMap* ptr = &LocalInstance();
-            return ptr;
-        }
+        static ConverterMap*& ActivePtr();
 
-        static ConverterMap& Snapshot()
-        {
-            static ConverterMap snapshot;
-            return snapshot;
-        }
+        static ConverterMap& Snapshot();
     };
 
     // Backwards-compatible typed accessor. Wraps/unwraps std::any so existing
@@ -200,61 +159,33 @@ namespace cucumber::cucumber_expressions
         // Proxy allowing typed insertion/lookup against the underlying any map.
         struct Proxy
         {
-            ConverterMap& map;
+            explicit Proxy(ConverterMap& map);
 
-            void Emplace(const std::string& name, ConverterFunction<T> func)
-            {
-                map[name] = [func = std::move(func)](const ConvertFunctionArg& args)
-                {
-                    return std::any{ func(args) };
-                };
-            }
+            static ConverterEntry MakeEntry(ConverterFunction<T> func);
+
+            void Emplace(const std::string& name, ConverterFunction<T> func);
 
             struct TypedAccessor
             {
-                AnyConverterFunction& func;
+                explicit TypedAccessor(const AnyConverterFunction& func);
 
-                T operator()(const ConvertFunctionArg& args) const
-                {
-                    return std::any_cast<T>(func(args));
-                }
+                T operator()(const ConvertFunctionArg& args) const;
+
+            private:
+                const AnyConverterFunction* func;
             };
 
-            TypedAccessor At(const std::string& name)
-            {
-                return TypedAccessor{ map.at(name) };
-            }
+            // Throws ConverterTypeMismatch, rather than std::bad_any_cast on
+            // invocation, when the registered converter produces another type.
+            TypedAccessor At(const std::string& name);
 
-            struct Assigner
-            {
-                ConverterMap& map;
-                std::string name;
-
-                Assigner& operator=(ConverterFunction<T> func)
-                {
-                    map[name] = [func = std::move(func)](const ConvertFunctionArg& args)
-                    {
-                        return std::any{ func(args) };
-                    };
-                    return *this;
-                }
-            };
-
-            Assigner operator[](const std::string& name)
-            {
-                return Assigner{ map, name };
-            }
+        private:
+            ConverterMap* map;
         };
 
-        static Proxy Instance()
-        {
-            return Proxy{ ConverterRegistry::Instance() };
-        }
+        static Proxy Instance();
     };
-}
 
-namespace cucumber::cucumber_expressions
-{
     struct ParameterRegistry
     {
         explicit ParameterRegistry(const std::set<CustomParameterEntry, std::less<>>& customParameters);
@@ -290,6 +221,88 @@ namespace cucumber::cucumber_expressions
         std::map<std::string, const ParameterType, std::less<>> parameterTypesByName;
         std::map<std::string, std::vector<const ParameterType*>, std::less<>> parameterTypesByRegex;
     };
+
+    /////////////////////
+    // Implementations //
+    /////////////////////
+
+    template<class To>
+    To StringTo(const std::string& str)
+    {
+        if (str.empty())
+        {
+            return {};
+        }
+
+        std::istringstream stream{ str };
+
+        To convertTo{};
+        stream >> convertTo;
+
+        if (stream.fail())
+        {
+            throw ConversionError{ "Cannot convert parameter " + str + " in to " + typeid(To).name() };
+        }
+
+        return convertTo;
+    }
+
+    template<class T>
+    ConverterTypeMap<T>::Proxy::Proxy(ConverterMap& map)
+        : map{ &map }
+    {}
+
+    template<class T>
+    ConverterEntry ConverterTypeMap<T>::Proxy::MakeEntry(ConverterFunction<T> func)
+    {
+        // The value type a converter produces, without std::optional. Converters
+        // registered as ConverterFunction<std::optional<T>> and ConverterFunction<T>
+        // both report T.
+        using ConverterValueType = typename detail::ConverterValueType<std::remove_cv_t<T>>::Type;
+
+        return ConverterEntry{
+            [func = std::move(func)](const ConvertFunctionArg& args)
+            {
+                return std::any{ func(args) };
+            },
+            typeid(ConverterValueType),
+            typeid(T),
+        };
+    }
+
+    template<class T>
+    void ConverterTypeMap<T>::Proxy::Emplace(const std::string& name, ConverterFunction<T> func)
+    {
+        (*map)[name] = MakeEntry(std::move(func));
+    }
+
+    template<class T>
+    ConverterTypeMap<T>::Proxy::TypedAccessor::TypedAccessor(const AnyConverterFunction& func)
+        : func{ &func }
+    {}
+
+    template<class T>
+    T ConverterTypeMap<T>::Proxy::TypedAccessor::operator()(const ConvertFunctionArg& args) const
+    {
+        return std::any_cast<T>((*func)(args));
+    }
+
+    template<class T>
+    auto ConverterTypeMap<T>::Proxy::At(const std::string& name) -> TypedAccessor
+    {
+        const auto& entry = map->at(name);
+        if (entry.resultType != typeid(T))
+        {
+            throw ConverterTypeMismatch{ name, entry.resultType, typeid(T) };
+        }
+        return TypedAccessor{ entry.function };
+    }
+
+    template<class T>
+    auto ConverterTypeMap<T>::Instance() -> Proxy
+    {
+        return Proxy{ ConverterRegistry::Instance() };
+    }
 
     template<class T>
     void ParameterRegistry::AddParameter(std::string name, std::vector<std::string> regex, ConverterFunction<T> converter,

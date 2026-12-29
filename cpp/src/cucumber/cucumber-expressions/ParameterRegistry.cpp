@@ -10,8 +10,11 @@
 #include <optional>
 #include <regex>
 #include <set>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
+#include <typeindex>
 #include <utility>
 #include <vector>
 
@@ -19,14 +22,24 @@ namespace cucumber::cucumber_expressions
 {
     namespace
     {
+        bool CaseInsensitiveCharEquals(char lhs, char rhs)
+        {
+            return std::tolower(static_cast<unsigned char>(lhs)) == std::tolower(static_cast<unsigned char>(rhs));
+        }
+
+        bool CaseInsensitiveEquals(std::string_view lhs, std::string_view rhs)
+        {
+            return std::equal(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(), CaseInsensitiveCharEquals);
+        }
+
         template<class T>
         std::function<std::optional<T>(const ConvertFunctionArg&)> CreateStreamConverter()
         {
             return [](const ConvertFunctionArg& matches) -> std::optional<T>
             {
-                if (matches[0].has_value())
+                if (!matches.empty() && matches.front().has_value())
                 {
-                    return StringTo<T>(matches[0].value());
+                    return StringTo<T>(*matches.front());
                 }
 
                 return std::nullopt;
@@ -37,7 +50,13 @@ namespace cucumber::cucumber_expressions
         {
             return [](const ConvertFunctionArg& matches) -> std::optional<std::string>
             {
-                std::string str = matches[0].has_value() ? matches[0].value() : matches[1].value();
+                // The string regex only matches when exactly one of its quote groups did, so a value is always present.
+                const auto quoted = std::find_if(matches.begin(), matches.end(),
+                    [](const std::optional<std::string>& match)
+                    {
+                        return match.has_value();
+                    });
+                std::string str = **quoted;
 
                 str = std::regex_replace(str, std::regex(R"__(\\")__"), "\"");
                 str = std::regex_replace(str, std::regex(R"__(\\')__"), "'");
@@ -50,9 +69,9 @@ namespace cucumber::cucumber_expressions
         {
             return [](const ConvertFunctionArg& matches) -> std::optional<std::int8_t>
             {
-                if (matches[0].has_value())
+                if (!matches.empty() && matches.front().has_value())
                 {
-                    return static_cast<std::int8_t>(StringTo<std::int32_t>(matches[0].value()));
+                    return static_cast<std::int8_t>(StringTo<std::int32_t>(*matches.front()));
                 }
 
                 return std::nullopt;
@@ -77,13 +96,15 @@ namespace cucumber::cucumber_expressions
         std::string Join(const std::vector<std::string>& values, const std::string& separator)
         {
             std::string result;
-            for (std::size_t index = 0; index < values.size(); ++index)
+            bool first = true;
+            for (const auto& value : values)
             {
-                if (index > 0)
+                if (!first)
                 {
                     result += separator;
                 }
-                result += values[index];
+                result += value;
+                first = false;
             }
             return result;
         }
@@ -125,6 +146,98 @@ namespace cucumber::cucumber_expressions
         return !(*this < other);
     }
 
+    template<>
+    std::string StringTo<std::string>(const std::string& str)
+    {
+        return str;
+    }
+
+    template<>
+    std::int32_t StringTo<std::int32_t>(const std::string& str)
+    {
+        return std::stoi(str);
+    }
+
+    template<>
+    std::int64_t StringTo<std::int64_t>(const std::string& str)
+    {
+        return std::stoll(str);
+    }
+
+    template<>
+    float StringTo<float>(const std::string& str)
+    {
+        return std::stof(str);
+    }
+
+    template<>
+    double StringTo<double>(const std::string& str)
+    {
+        return std::stod(str);
+    }
+
+    template<>
+    bool StringTo<bool>(const std::string& str)
+    {
+        return CaseInsensitiveEquals(str, "true") || CaseInsensitiveEquals(str, "1") || CaseInsensitiveEquals(str, "yes") ||
+               CaseInsensitiveEquals(str, "on") || CaseInsensitiveEquals(str, "enabled") || CaseInsensitiveEquals(str, "active");
+    }
+
+    ConverterTypeMismatch::ConverterTypeMismatch(const std::string& name, std::type_index registered, std::type_index requested)
+        : std::runtime_error{ "Converter for parameter type '" + name + "' produces '" + registered.name() + "' but '" + requested.name() +
+                              "' was requested" }
+        , registered{ registered }
+        , requested{ requested }
+    {}
+
+    ConverterMap& ConverterRegistry::Instance()
+    {
+        return *ActivePtr();
+    }
+
+    ConverterMap& ConverterRegistry::LocalInstance()
+    {
+        static ConverterMap map;
+        return map;
+    }
+
+    void ConverterRegistry::SetInstance(ConverterMap* external)
+    {
+        ActivePtr() = external != nullptr ? external : &LocalInstance();
+    }
+
+    void ConverterRegistry::TakeSnapshot()
+    {
+        Snapshot() = Instance();
+    }
+
+    void ConverterRegistry::RestoreSnapshot()
+    {
+        Instance() = Snapshot();
+    }
+
+    std::optional<std::type_index> ConverterRegistry::ValueType(std::string_view name)
+    {
+        const auto& map = Instance();
+        if (const auto iter = map.find(name); iter != map.end() && iter->second.function)
+        {
+            return iter->second.valueType;
+        }
+        return std::nullopt;
+    }
+
+    ConverterMap*& ConverterRegistry::ActivePtr()
+    {
+        static ConverterMap* ptr = &LocalInstance();
+        return ptr;
+    }
+
+    ConverterMap& ConverterRegistry::Snapshot()
+    {
+        static ConverterMap snapshot;
+        return snapshot;
+    }
+
     ParameterRegistry::ParameterRegistry(const std::set<CustomParameterEntry, std::less<>>& customParameters)
     {
         const static std::string integerNegativeRegex{ R"__(-?\d+)__" };
@@ -151,8 +264,14 @@ namespace cucumber::cucumber_expressions
 
         for (const auto& parameter : customParameters)
         {
-            AddParameter(ParameterType{ parameter.params.name, { std::string(parameter.params.regex) }, false,
-                parameter.params.useForSnippets, false, parameter.location });
+            AddParameter(ParameterType{
+                parameter.params.name,
+                { std::string(parameter.params.regex) },
+                false,
+                parameter.params.useForSnippets,
+                false,
+                parameter.location,
+            });
         }
     }
 
@@ -168,19 +287,20 @@ namespace cucumber::cucumber_expressions
 
     const ParameterType* ParameterRegistry::LookupByRegexp(const std::string& regex) const
     {
-        if (parameterTypesByRegex.find(regex) == parameterTypesByRegex.end())
+        const auto iter = parameterTypesByRegex.find(regex);
+        if (iter == parameterTypesByRegex.end())
         {
             return nullptr;
         }
 
-        const auto& parameters = parameterTypesByRegex.at(regex);
+        const auto& parameters = iter->second;
 
         if (parameters.empty())
         {
             return nullptr;
         }
 
-        if (parameters.size() > 1 && !parameters[0]->preferForRegexMatch)
+        if (parameters.size() > 1 && !parameters.front()->preferForRegexMatch)
         {
             std::vector<std::string> parameterNames;
             parameterNames.reserve(parameters.size());
@@ -193,7 +313,7 @@ namespace cucumber::cucumber_expressions
                                            "\": " + Join(parameterNames, ", ") };
         }
 
-        return parameters[0];
+        return parameters.front();
     }
 
     void ParameterRegistry::AddParameter(ParameterType parameter)
@@ -206,11 +326,12 @@ namespace cucumber::cucumber_expressions
         for (const auto& regex : parameter.regex)
         {
             auto& existingParametersByRegex = parameterTypesByRegex[regex];
-            if (existingParametersByRegex.size() > 0 && existingParametersByRegex[0]->preferForRegexMatch && parameter.preferForRegexMatch)
+            if (!existingParametersByRegex.empty() && existingParametersByRegex.front()->preferForRegexMatch &&
+                parameter.preferForRegexMatch)
             {
                 throw CucumberExpressionError{ "There can only be one preferential parameter type per regexp.\nThe regexp \"" + regex +
-                                               "\" is used for two preferential parameter types, " + existingParametersByRegex[0]->name +
-                                               " and " + parameter.name };
+                                               "\" is used for two preferential parameter types, " +
+                                               existingParametersByRegex.front()->name + " and " + parameter.name };
             }
 
             existingParametersByRegex.push_back(&value);
