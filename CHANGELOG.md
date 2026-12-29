@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Added
+- [Dart] Expose the start and end offsets of matched Cucumber Expression parameters through `Argument.group` ([#518](https://github.com/cucumber/cucumber-expressions/pull/518))
 - [dart] add missing public API dart docs ([#517](https://github.com/cucumber/cucumber-expressions/pull/517))
 
 ### Changed

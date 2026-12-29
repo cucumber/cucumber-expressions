@@ -3,3 +3,5 @@ expression: "{long}"
 text: '9223372036854775807'
 expected_args:
 - value: 9223372036854775807
+  start: 0
+  end: 19

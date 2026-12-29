@@ -3,3 +3,5 @@ expression: "{float}"
 text: '1.5E+3'
 expected_args:
 - value: 1500.0
+  start: 0
+  end: 6

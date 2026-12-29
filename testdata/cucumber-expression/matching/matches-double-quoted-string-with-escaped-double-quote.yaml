@@ -3,3 +3,5 @@ expression: three {string} mice
 text: three "bl\"nd" mice
 expected_args:
 - value: bl"nd
+  start: 6
+  end: 14

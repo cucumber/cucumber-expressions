@@ -10,17 +10,17 @@ class GroupBuilder {
     _groupBuilders.add(groupBuilder);
   }
 
-  Group build(RegExpMatch match, int Function() nextGroupIndex) {
+  Group build(RegExpMatch match, int Function() nextGroupIndex, {int? start}) {
     final groupIndex = nextGroupIndex();
+    final value = match.group(groupIndex);
     final children = _groupBuilders
         .map((gb) => gb.build(match, nextGroupIndex))
         .toList();
-    // RegExpMatch only exposes the indices of the overall match.
-    final isRoot = groupIndex == 0;
+    final offset = groupIndex == 0 ? match.start : start;
     return buildGroup(
-      match.group(groupIndex),
-      isRoot ? match.start : null,
-      isRoot ? match.end : null,
+      value,
+      offset,
+      offset == null ? null : offset + value!.length,
       children.isEmpty ? null : children,
     );
   }

@@ -12,6 +12,42 @@ List<Object?>? match(String expression, String text) =>
 
 void main() {
   group('CucumberExpression', () {
+    test('preserves backreferences in custom parameter types', () {
+      final registry = ParameterTypeRegistry()
+        ..defineParameterType(
+          ParameterType<String>('pair', r'([a-z])\3', 'String', null),
+        );
+      final expression = createCucumberExpression('{int} {pair}', registry);
+      expect(expression.match('1 xx')!.last.getValue(), 'x');
+      expect(expression.match('1 xy'), isNull);
+    });
+
+    test('keeps numeric escapes distinct from backreferences', () {
+      final registry = ParameterTypeRegistry()
+        ..defineParameterType(
+          ParameterType<String>('escaped', r'\2\8\\1', 'String', null),
+        );
+      final expression = createCucumberExpression('{escaped}', registry);
+      expect(expression.match('\x028\\1')!.single.getValue(), '\x028\\1');
+    });
+
+    test('keeps numeric escapes separate from a preceding backreference', () {
+      for (final digit in ['8', '9']) {
+        final registry = ParameterTypeRegistry()
+          ..defineParameterType(
+            ParameterType<String>(
+              'pair',
+              r'([a-z])\2\' + digit,
+              'String',
+              null,
+            ),
+          );
+        final expression = createCucumberExpression('{pair}', registry);
+        expect(expression.match('xx$digit')?.single.getValue(), 'x');
+        expect(expression.match('\x03$digit'), isNull);
+      }
+    });
+
     test('matches the complete text', () {
       expect(match('{int}', '42'), equals([42]));
       expect(match('{int}', '42 cucumbers'), isNull);

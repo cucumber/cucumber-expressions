@@ -3,3 +3,5 @@ expression: a/i{int}n/y
 text: i18n
 expected_args:
 - value: 18
+  start: 1
+  end: 3

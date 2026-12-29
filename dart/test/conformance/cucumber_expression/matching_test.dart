@@ -20,11 +20,15 @@ void main() {
           ).createExpression(expression).match(text);
           expect(
             arguments
-                ?.map((argument) => normalizeFixtureValue(argument.getValue()))
+                ?.map(
+                  (argument) => {
+                    'value': normalizeFixtureValue(argument.getValue()),
+                    'start': argument.group.start,
+                    'end': argument.group.end,
+                  },
+                )
                 .toList(),
-            equals(
-              expectedArgumentValues(expectation['expected_args'] as YamlList?),
-            ),
+            equals(expectation['expected_args']),
           );
         } else if (expectation['exception'] != null) {
           expect(

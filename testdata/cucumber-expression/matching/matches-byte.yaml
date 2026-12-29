@@ -3,3 +3,5 @@ expression: "{byte}"
 text: '127'
 expected_args:
 - value: 127
+  start: 0
+  end: 3
